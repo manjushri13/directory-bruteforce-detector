@@ -17,23 +17,27 @@ def generate_report(result, output_file):
         )
 
         file.write(f"Total Requests : {result['total_requests']}\n")
-        file.write(f"Risk Score     : {result['risk_score']}\n")
-        file.write(f"Risk Level     : {result['risk_level']}\n\n")
+        file.write(f"Overall Risk   : {result['risk_level']}\n\n")
 
-        file.write("Detection Indicators:\n")
-        file.write("-" * 30 + "\n")
+        file.write("IP ADDRESS ANALYSIS\n")
+        file.write("-" * 60 + "\n")
 
-        if result["indicators"]:
-            for indicator in result["indicators"]:
-                file.write(f"- {indicator}\n")
-        else:
-            file.write("- No suspicious indicators detected.\n")
+        for ip, ip_result in result["ip_results"].items():
+            file.write(f"\nIP Address : {ip}\n")
+            file.write(f"Risk Score : {ip_result['risk_score']}\n")
+            file.write(f"Risk Level : {ip_result['risk_level']}\n")
 
-        file.write("\n")
-        file.write("=" * 60 + "\n")
+            file.write("Indicators:\n")
+
+            if ip_result["indicators"]:
+                for indicator in ip_result["indicators"]:
+                    file.write(f"- {indicator}\n")
+            else:
+                file.write("- No suspicious indicators detected.\n")
+
+        file.write("\n" + "=" * 60 + "\n")
         file.write(
             "Note: Suspicious activity does not necessarily confirm "
             "a successful attack.\n"
         )
         file.write("=" * 60 + "\n")
-        

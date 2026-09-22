@@ -15,29 +15,37 @@ def main():
     try:
         result = analyze_log_file(log_file)
 
-        print("\n" + "=" * 50)
-        print("   DIRECTORY BRUTE-FORCE DETECTOR")
-        print("=" * 50)
+        print("\n" + "=" * 60)
+        print("       DIRECTORY BRUTE-FORCE DETECTOR")
+        print("=" * 60)
 
         print(f"Total Requests : {result['total_requests']}")
-        print(f"Risk Score     : {result['risk_score']}")
-        print(f"Risk Level     : {result['risk_level']}")
+        print(f"Overall Risk   : {result['risk_level']}")
 
-        print("\nDetection Indicators:")
+        print("\nIP Address Analysis:")
+        print("-" * 60)
 
-        if result["indicators"]:
-            for indicator in result["indicators"]:
-                print(f"  - {indicator}")
-        else:
-            print("  - No suspicious indicators detected.")
+        for ip, ip_result in result["ip_results"].items():
+            print(f"\nIP Address : {ip}")
+            print(f"Risk Score : {ip_result['risk_score']}")
+            print(f"Risk Level : {ip_result['risk_level']}")
+
+            print("Indicators:")
+
+            if ip_result["indicators"]:
+                for indicator in ip_result["indicators"]:
+                    print(f"  - {indicator}")
+            else:
+                print("  - No suspicious indicators detected.")
 
         os.makedirs("reports", exist_ok=True)
 
         report_file = "reports/security_report.txt"
         generate_report(result, report_file)
 
-        print(f"\nReport saved to: {report_file}")
-        print("=" * 50)
+        print("\n" + "=" * 60)
+        print(f"Report saved to: {report_file}")
+        print("=" * 60)
 
     except FileNotFoundError:
         print(f"Error: Log file not found: {log_file}")

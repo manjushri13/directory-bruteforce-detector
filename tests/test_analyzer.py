@@ -6,5 +6,9 @@ def test_analyze_sample_log():
 
     assert result["total_requests"] == 13
     assert result["risk_level"] == "HIGH"
-    assert result["risk_score"] >= 6
-    assert len(result["indicators"]) >= 3
+
+    assert "192.168.1.10" in result["ip_results"]
+    assert "192.168.1.20" in result["ip_results"]
+
+    assert result["ip_results"]["192.168.1.10"]["risk_level"] == "LOW"
+    assert result["ip_results"]["192.168.1.20"]["risk_level"] == "HIGH"
