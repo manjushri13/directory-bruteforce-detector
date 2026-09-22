@@ -65,3 +65,12 @@ The project is designed as a controlled cybersecurity learning project using sim
                                    │
                                    ▼
                             Report Generation
+
+
+## 🚀 How to Run
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/manjushri13/directory-bruteforce-detector.git
+cd directory-bruteforce-detector
