@@ -1,4 +1,4 @@
-from src.detector import calculate_risk
+from src.detector import calculate_risk, calculate_request_frequency
 
 
 def test_detect_bruteforce_activity():
@@ -80,3 +80,34 @@ def test_detect_bruteforce_activity():
     assert result["risk_level"] == "HIGH"
     assert result["risk_score"] >= 6
     assert len(result["indicators"]) >= 3
+    assert "High request frequency" in result["indicators"]
+
+
+def test_request_frequency():
+    entries = [
+        {
+            "ip": "192.168.1.20",
+            "timestamp": "22/Sep/2026:10:00:00",
+            "method": "GET",
+            "path": "/test1",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.20",
+            "timestamp": "22/Sep/2026:10:00:01",
+            "method": "GET",
+            "path": "/test2",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.20",
+            "timestamp": "22/Sep/2026:10:00:02",
+            "method": "GET",
+            "path": "/test3",
+            "status": 404,
+        },
+    ]
+
+    frequency = calculate_request_frequency(entries)
+
+    assert frequency == 1.5

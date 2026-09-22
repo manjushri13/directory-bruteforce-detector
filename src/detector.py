@@ -1,3 +1,7 @@
+from datetime import datetime
+import re
+
+
 SUSPICIOUS_PATHS = [
     "/admin",
     "/admin.php",
@@ -12,9 +16,45 @@ SUSPICIOUS_PATHS = [
 ]
 
 
+def calculate_request_frequency(entries):
+    """
+    Calculate how many requests occurred within the observed time window.
+
+    Returns:
+        float: Requests per second.
+    """
+
+    if len(entries) < 2:
+        return 0.0
+
+    timestamps = []
+
+    for entry in entries:
+        try:
+            timestamp = datetime.strptime(
+                entry["timestamp"],
+                "%d/%b/%Y:%H:%M:%S"
+            )
+            timestamps.append(timestamp)
+        except ValueError:
+            continue
+
+    if len(timestamps) < 2:
+        return 0.0
+
+    time_window = (
+        max(timestamps) - min(timestamps)
+    ).total_seconds()
+
+    if time_window <= 0:
+        return float(len(entries))
+
+    return len(entries) / time_window
+
+
 def calculate_risk(entries):
     """
-    Analyze parsed log entries using multiple indicators.
+    Analyze parsed log entries using multiple security indicators.
 
     Returns:
         dict: Risk score, risk level, and detection indicators.
@@ -46,6 +86,8 @@ def calculate_risk(entries):
 
     error_ratio = len(error_requests) / total_requests
 
+    request_frequency = calculate_request_frequency(entries)
+
     risk_score = 0
     indicators = []
 
@@ -74,6 +116,11 @@ def calculate_risk(entries):
         risk_score += 2
         indicators.append("High error-response ratio")
 
+    # Indicator 6: Request frequency
+    if request_frequency >= 1.0:
+        risk_score += 2
+        indicators.append("High request frequency")
+
     # Final risk classification
     if risk_score >= 6:
         risk_level = "HIGH"
@@ -85,5 +132,6 @@ def calculate_risk(entries):
     return {
         "risk_score": risk_score,
         "risk_level": risk_level,
-        "indicators": indicators
+        "indicators": indicators,
+        "request_frequency": round(request_frequency, 2),
     }
