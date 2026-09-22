@@ -26,6 +26,10 @@ def generate_report(result, output_file):
             file.write(f"\nIP Address : {ip}\n")
             file.write(f"Risk Score : {ip_result['risk_score']}\n")
             file.write(f"Risk Level : {ip_result['risk_level']}\n")
+            file.write(
+                f"Request Frequency : "
+                f"{ip_result.get('request_frequency', 0)} requests/second\n"
+            )
 
             file.write("Indicators:\n")
 
