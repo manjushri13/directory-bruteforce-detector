@@ -1,7 +1,55 @@
-from src.detector import calculate_risk, calculate_request_frequency
+from src.detector import calculate_request_frequency, calculate_risk
 
 
-def test_detect_bruteforce_activity():
+def test_request_frequency():
+    entries = [
+        {
+            "ip": "192.168.1.10",
+            "timestamp": "22/Sep/2026:10:00:01",
+            "method": "GET",
+            "path": "/index.html",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.10",
+            "timestamp": "22/Sep/2026:10:00:02",
+            "method": "GET",
+            "path": "/about.html",
+            "status": 200,
+        },
+    ]
+
+    frequency = calculate_request_frequency(entries)
+
+    assert frequency == 2.0
+
+
+def test_low_risk():
+    entries = [
+        {
+            "ip": "192.168.1.10",
+            "timestamp": "22/Sep/2026:10:00:01",
+            "method": "GET",
+            "path": "/index.html",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.10",
+            "timestamp": "22/Sep/2026:10:00:05",
+            "method": "GET",
+            "path": "/about.html",
+            "status": 200,
+        },
+    ]
+
+    result = calculate_risk(entries)
+
+    assert result["risk_level"] == "LOW"
+    assert result["risk_score"] == 1
+    assert "High path diversity" in result["indicators"]
+
+
+def test_high_risk():
     entries = [
         {
             "ip": "192.168.1.20",
@@ -78,36 +126,75 @@ def test_detect_bruteforce_activity():
     result = calculate_risk(entries)
 
     assert result["risk_level"] == "HIGH"
-    assert result["risk_score"] >= 6
-    assert len(result["indicators"]) >= 3
-    assert "High request frequency" in result["indicators"]
+    assert result["risk_score"] == 11
+    assert "Suspicious paths detected" in result["indicators"]
+    assert "High path diversity" in result["indicators"]
 
 
-def test_request_frequency():
+def test_custom_request_threshold():
     entries = [
         {
-            "ip": "192.168.1.20",
-            "timestamp": "22/Sep/2026:10:00:00",
-            "method": "GET",
-            "path": "/test1",
-            "status": 404,
-        },
-        {
-            "ip": "192.168.1.20",
+            "ip": "192.168.1.50",
             "timestamp": "22/Sep/2026:10:00:01",
             "method": "GET",
-            "path": "/test2",
+            "path": "/page1",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.50",
+            "timestamp": "22/Sep/2026:10:00:02",
+            "method": "GET",
+            "path": "/page2",
+            "status": 200,
+        },
+    ]
+
+    result = calculate_risk(entries)
+
+    assert result["risk_score"] == 3
+    assert "High request frequency" in result["indicators"]
+    assert "High path diversity" in result["indicators"]
+
+
+def test_high_path_diversity():
+    entries = [
+        {
+            "ip": "192.168.1.60",
+            "timestamp": "22/Sep/2026:10:00:01",
+            "method": "GET",
+            "path": "/admin",
             "status": 404,
         },
         {
-            "ip": "192.168.1.20",
+            "ip": "192.168.1.60",
             "timestamp": "22/Sep/2026:10:00:02",
             "method": "GET",
-            "path": "/test3",
+            "path": "/login",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.60",
+            "timestamp": "22/Sep/2026:10:00:03",
+            "method": "GET",
+            "path": "/backup",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.60",
+            "timestamp": "22/Sep/2026:10:00:04",
+            "method": "GET",
+            "path": "/config",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.60",
+            "timestamp": "22/Sep/2026:10:00:05",
+            "method": "GET",
+            "path": "/private",
             "status": 404,
         },
     ]
 
-    frequency = calculate_request_frequency(entries)
+    result = calculate_risk(entries)
 
-    assert frequency == 1.5
+    assert "High path diversity" in result["indicators"]

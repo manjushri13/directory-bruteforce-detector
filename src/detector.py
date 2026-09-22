@@ -1,5 +1,13 @@
 from datetime import datetime
-import re
+
+from config import (
+    MIN_REQUESTS,
+    MIN_ERROR_RESPONSES,
+    MIN_UNIQUE_PATHS,
+    MIN_ERROR_RATIO,
+    MIN_REQUEST_FREQUENCY,
+    MIN_PATH_DIVERSITY,
+)
 
 
 SUSPICIOUS_PATHS = [
@@ -86,38 +94,45 @@ def calculate_risk(entries):
 
     error_ratio = len(error_requests) / total_requests
 
+    path_diversity = len(unique_paths) / total_requests
+
     request_frequency = calculate_request_frequency(entries)
 
     risk_score = 0
     indicators = []
 
     # Indicator 1: Request volume
-    if total_requests >= 10:
+    if total_requests >= MIN_REQUESTS:
         risk_score += 1
         indicators.append("High request volume")
 
     # Indicator 2: Error responses
-    if len(error_requests) >= 5:
+    if len(error_requests) >= MIN_ERROR_RESPONSES:
         risk_score += 2
         indicators.append("Multiple 403/404 responses")
 
     # Indicator 3: Unique paths
-    if len(unique_paths) >= 8:
+    if len(unique_paths) >= MIN_UNIQUE_PATHS:
         risk_score += 1
         indicators.append("Large number of unique paths")
 
-    # Indicator 4: Suspicious paths
+    # Indicator 4: Path diversity
+    if path_diversity >= MIN_PATH_DIVERSITY:
+        risk_score += 1
+        indicators.append("High path diversity")
+
+    # Indicator 5: Suspicious paths
     if suspicious_requests:
         risk_score += 2
         indicators.append("Suspicious paths detected")
 
-    # Indicator 5: Error ratio
-    if error_ratio >= 0.50:
+    # Indicator 6: Error ratio
+    if error_ratio >= MIN_ERROR_RATIO:
         risk_score += 2
         indicators.append("High error-response ratio")
 
-    # Indicator 6: Request frequency
-    if request_frequency >= 1.0:
+    # Indicator 7: Request frequency
+    if request_frequency >= MIN_REQUEST_FREQUENCY:
         risk_score += 2
         indicators.append("High request frequency")
 
