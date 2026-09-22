@@ -1,4 +1,8 @@
-from src.detector import calculate_request_frequency, calculate_risk
+from src.detector import (
+    calculate_request_frequency,
+    calculate_risk,
+    detect_request_burst,
+)
 
 
 def test_request_frequency():
@@ -126,9 +130,10 @@ def test_high_risk():
     result = calculate_risk(entries)
 
     assert result["risk_level"] == "HIGH"
-    assert result["risk_score"] == 11
+    assert result["risk_score"] == 13
     assert "Suspicious paths detected" in result["indicators"]
     assert "High path diversity" in result["indicators"]
+    assert "Short-time request burst detected" in result["indicators"]
 
 
 def test_custom_request_threshold():
@@ -198,3 +203,87 @@ def test_high_path_diversity():
     result = calculate_risk(entries)
 
     assert "High path diversity" in result["indicators"]
+
+
+def test_request_burst_detected():
+    entries = [
+        {
+            "ip": "192.168.1.70",
+            "timestamp": "22/Sep/2026:10:00:01",
+            "method": "GET",
+            "path": "/page1",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.70",
+            "timestamp": "22/Sep/2026:10:00:02",
+            "method": "GET",
+            "path": "/page2",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.70",
+            "timestamp": "22/Sep/2026:10:00:03",
+            "method": "GET",
+            "path": "/page3",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.70",
+            "timestamp": "22/Sep/2026:10:00:04",
+            "method": "GET",
+            "path": "/page4",
+            "status": 404,
+        },
+        {
+            "ip": "192.168.1.70",
+            "timestamp": "22/Sep/2026:10:00:05",
+            "method": "GET",
+            "path": "/page5",
+            "status": 404,
+        },
+    ]
+
+    assert detect_request_burst(entries) is True
+
+
+def test_request_burst_not_detected():
+    entries = [
+        {
+            "ip": "192.168.1.80",
+            "timestamp": "22/Sep/2026:10:00:01",
+            "method": "GET",
+            "path": "/page1",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.80",
+            "timestamp": "22/Sep/2026:10:00:10",
+            "method": "GET",
+            "path": "/page2",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.80",
+            "timestamp": "22/Sep/2026:00:00:20",
+            "method": "GET",
+            "path": "/page3",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.80",
+            "timestamp": "22/Sep/2026:00:00:30",
+            "method": "GET",
+            "path": "/page4",
+            "status": 200,
+        },
+        {
+            "ip": "192.168.1.80",
+            "timestamp": "22/Sep/2026:00:00:40",
+            "method": "GET",
+            "path": "/page5",
+            "status": 200,
+        },
+    ]
+
+    assert detect_request_burst(entries) is False

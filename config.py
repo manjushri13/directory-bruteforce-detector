@@ -23,3 +23,10 @@ MIN_REQUEST_FREQUENCY = 1.0
 # Minimum ratio of unique paths to total requests
 # before high path diversity is considered suspicious.
 MIN_PATH_DIVERSITY = 0.70
+
+# Minimum number of requests that must occur
+# within the short detection window.
+MIN_BURST_REQUESTS = 5
+
+# Length of the short detection window in seconds.
+BURST_WINDOW_SECONDS = 5

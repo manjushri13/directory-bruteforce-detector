@@ -7,6 +7,8 @@ from config import (
     MIN_ERROR_RATIO,
     MIN_REQUEST_FREQUENCY,
     MIN_PATH_DIVERSITY,
+    MIN_BURST_REQUESTS,
+    BURST_WINDOW_SECONDS,
 )
 
 
@@ -60,6 +62,48 @@ def calculate_request_frequency(entries):
     return len(entries) / time_window
 
 
+def detect_request_burst(entries):
+    """
+    Detect whether many requests occurred within a short time window.
+
+    Returns:
+        bool: True if a request burst is detected.
+    """
+
+    if len(entries) < MIN_BURST_REQUESTS:
+        return False
+
+    timestamps = []
+
+    for entry in entries:
+        try:
+            timestamp = datetime.strptime(
+                entry["timestamp"],
+                "%d/%b/%Y:%H:%M:%S"
+            )
+            timestamps.append(timestamp)
+        except ValueError:
+            continue
+
+    if len(timestamps) < MIN_BURST_REQUESTS:
+        return False
+
+    timestamps.sort()
+
+    for index in range(len(timestamps) - MIN_BURST_REQUESTS + 1):
+        window_start = timestamps[index]
+        window_end = timestamps[index + MIN_BURST_REQUESTS - 1]
+
+        window_duration = (
+            window_end - window_start
+        ).total_seconds()
+
+        if window_duration <= BURST_WINDOW_SECONDS:
+            return True
+
+    return False
+
+
 def calculate_risk(entries):
     """
     Analyze parsed log entries using multiple security indicators.
@@ -98,6 +142,8 @@ def calculate_risk(entries):
 
     request_frequency = calculate_request_frequency(entries)
 
+    request_burst = detect_request_burst(entries)
+
     risk_score = 0
     indicators = []
 
@@ -135,6 +181,11 @@ def calculate_risk(entries):
     if request_frequency >= MIN_REQUEST_FREQUENCY:
         risk_score += 2
         indicators.append("High request frequency")
+
+    # Indicator 8: Short-time request burst
+    if request_burst:
+        risk_score += 2
+        indicators.append("Short-time request burst detected")
 
     # Final risk classification
     if risk_score >= 6:
